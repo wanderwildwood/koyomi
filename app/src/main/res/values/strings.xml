@@ -91,6 +91,7 @@
     <!-- The name of the calendar Calendar makes on a phone that has none it can write to. -->
     <string name="calendar_on_this_phone">On this phone</string>
     <string name="calendar_pc_sync_name">Only on this phone</string>
+    <string name="calendar_pc_sync_beside">The phone\'s own calendar (PC Sync)</string>
     <string name="calendar_make_local">Make a calendar on this phone</string>
     <string name="calendar_make_local_note">Events stay on this phone; nothing in it reaches a server</string>
     <string name="edit_not_saved">The calendar did not accept the change.</string>

@@ -70,18 +70,23 @@ class CalendarStore(private val context: Context) {
             "${Calendars.ACCOUNT_NAME}, ${Calendars.CALENDAR_DISPLAY_NAME}",
         )?.use { c ->
             while (c.moveToNext()) {
+                val display = c.getString(1).orEmpty()
+                val account = c.getString(2).orEmpty()
+                val type = c.getString(3).orEmpty()
                 out += CalendarInfo(
                     id = c.getLong(0),
-                    name = shown(c.getString(1).orEmpty(), c.getString(3).orEmpty()),
-                    accountName = c.getString(2).orEmpty(),
-                    accountType = c.getString(3).orEmpty(),
+                    name = shown(display, type),
+                    accountName = account,
+                    accountType = type,
                     visible = c.getInt(4) == 1,
                     writable = c.getInt(5) >= Calendars.CAL_ACCESS_CONTRIBUTOR,
                     isPrimary = !c.isNull(6) && c.getInt(6) == 1,
+                    pcSync = type == CalendarContract.ACCOUNT_TYPE_LOCAL &&
+                        (SpareCalendar.isPcSyncName(display) || SpareCalendar.isPcSyncName(account)),
                 )
             }
         }
-        return SpareCalendar.withoutSpare(out, ::hasNoEvents)
+        return SpareCalendar.withoutSpare(out, context.getString(R.string.calendar_pc_sync_beside), ::hasNoEvents)
     }
 
     /** Whether calendar [id] holds no event at all, deleted ones not counted. */

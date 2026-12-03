@@ -12,6 +12,8 @@ data class CalendarInfo(
     val visible: Boolean,
     val writable: Boolean,
     val isPrimary: Boolean,
+    /** The phone's own "PC Sync" calendar, known by its display name or its account name. */
+    val pcSync: Boolean = false,
 )
 
 /**

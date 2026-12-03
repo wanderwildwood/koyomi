@@ -12,16 +12,27 @@ object SpareCalendar {
 
     private const val PC_SYNC = "PC Sync"
 
+    /**
+     * Known by either of its names: on one Kompakt the account and the calendar are both
+     * "PC Sync", but a phone where only one of them is (#7, after 0.1.81) still showed it.
+     */
     fun isPcSync(c: CalendarInfo): Boolean =
-        c.accountType == CalendarContract.ACCOUNT_TYPE_LOCAL && c.accountName.trim().equals(PC_SYNC, ignoreCase = true)
+        c.pcSync || c.accountType == CalendarContract.ACCOUNT_TYPE_LOCAL && c.accountName.trim().equals(PC_SYNC, ignoreCase = true)
 
-    /** [all] without an empty PC Sync calendar, when another writable phone-only one is there. */
-    fun withoutSpare(all: List<CalendarInfo>, isEmpty: (Long) -> Boolean): List<CalendarInfo> {
+    fun isPcSyncName(name: String): Boolean = name.trim().equals(PC_SYNC, ignoreCase = true)
+
+    /**
+     * [all] without an empty PC Sync calendar, when another writable phone-only one is there.
+     * One that has to stay there, holding events, is shown as [besideName], so the two rows
+     * never read alike.
+     */
+    fun withoutSpare(all: List<CalendarInfo>, besideName: String? = null, isEmpty: (Long) -> Boolean): List<CalendarInfo> {
         val otherLocal = all.any {
             !isPcSync(it) && it.writable &&
                 it.accountType == CalendarContract.ACCOUNT_TYPE_LOCAL && !it.accountName.startsWith("link-")
         }
         if (!otherLocal) return all
         return all.filterNot { isPcSync(it) && isEmpty(it.id) }
+            .map { if (besideName != null && isPcSync(it)) it.copy(name = besideName) else it }
     }
 }

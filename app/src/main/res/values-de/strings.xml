@@ -90,6 +90,7 @@
     <!-- The name of the calendar Calendar makes on a phone that has none it can write to. -->
     <string name="calendar_on_this_phone">Auf diesem Telefon</string>
     <string name="calendar_pc_sync_name">Nur auf diesem Telefon</string>
+    <string name="calendar_pc_sync_beside">Eigener Kalender des Telefons (PC Sync)</string>
     <string name="calendar_make_local">Einen Kalender auf diesem Telefon anlegen</string>
     <string name="calendar_make_local_note">Termine bleiben auf diesem Telefon; nichts darin erreicht einen Server</string>
     <string name="edit_not_saved">Der Kalender hat die Änderung nicht angenommen.</string>
