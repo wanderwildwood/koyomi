@@ -21,8 +21,6 @@
     <string name="cd_about">About</string>
     <string name="cd_close">Close</string>
     <string name="cd_discard">Discard</string>
-    <string name="settings_update">Check for updates</string>
-    <string name="settings_update_note">This is %1$s. Opens the newest release in the browser</string>
     <string name="duplicate">Duplicate</string>
     <string name="cd_edit">Edit</string>
     <string name="cd_add">New event</string>
