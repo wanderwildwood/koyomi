@@ -332,16 +332,7 @@ fun SettingsScreen(model: AppModel) {
                     }
                 }
             }
-            // This app only reaches the network for the calendar links it was given, never to ask
-            // what is newest; the row opens the releases page, where the newest version is first.
-            item {
-                SettingRow(
-                    stringResource(R.string.settings_update),
-                    stringResource(R.string.settings_update_note, com.wanderwildwood.koyomi.BuildConfig.VERSION_NAME),
-                ) {
-                    openLink(context, "https://github.com/wanderwildwood/koyomi/releases/latest", context.getString(R.string.about_no_browser_address, "github.com/wanderwildwood/koyomi/releases/latest"))
-                }
-            }
+
         }
     }
 
