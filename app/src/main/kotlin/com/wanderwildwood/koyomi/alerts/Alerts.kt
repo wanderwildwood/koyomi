@@ -5,9 +5,11 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
+import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.provider.CalendarContract
 import android.provider.CalendarContract.CalendarAlerts
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -163,9 +165,32 @@ object Alerts {
             }
             if (!stale) notify(context, alert)
         }
+        askForTheNext(context)
         scheduleNext(context, now)
         // The all-day reminders this app keeps for itself ride along on every check.
         AllDayReminders.check(context)
+    }
+
+    /**
+     * Has the calendar store look for the next reminder. It writes down only the nearest one, and
+     * is meant to look again when that one's broadcast comes round. From Android 14 on it never
+     * hears that broadcast: its receiver is not exported, and an implicit intent no longer reaches
+     * one that is not, its own included. A second reminder of the day then waited for the store's
+     * check every six hours, or for a change to the calendar, and could be missed.
+     *
+     * An update to a reminder that does not exist changes nothing, and the store looks again after
+     * every such update.
+     */
+    private fun askForTheNext(context: Context) {
+        if (android.os.Build.VERSION.SDK_INT < 34) return
+        runCatching {
+            context.contentResolver.update(
+                ContentUris.withAppendedId(CalendarContract.Reminders.CONTENT_URI, 0),
+                ContentValues().apply { put(CalendarContract.Reminders.MINUTES, 0) },
+                null,
+                null,
+            )
+        }.onFailure { Log.w(TAG, "Could not ask for the next reminder", it) }
     }
 
     /** Marks a row still waiting; one another app has marked since it was read keeps that mark. */
