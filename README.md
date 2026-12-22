@@ -77,8 +77,9 @@ did not make.
 **A swipe down at the top of the agenda asks the calendars to sync** (Datebook's own account, DAVx5 or another), as Settings' Sync calendars does.
 
 **Reminders from the phone's own store**, so the ones set on the server ring here too, and
-each one rings once. With the screen asleep a reminder wakes it with the event on it; there
-is a setting for a notification alone.
+each one rings once, whether or not another calendar app on the phone, such as the one that
+comes with KompaktOS, has shown it too. With the screen asleep a reminder wakes it with the
+event on it; there is a setting for a notification alone.
 
 **Today's events on the lock screen**, with
 [Glance](https://github.com/wanderwildwood/hitome) installed: what is left of today, all-day

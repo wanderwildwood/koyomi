@@ -26,9 +26,14 @@ import kotlin.concurrent.thread
  * the due ones and marks each row fired, so a row is shown once however many times the
  * broadcast arrives.
  *
+ * The table is shared. Another calendar app that hears the same broadcast (Etar, which is
+ * KompaktOS's own calendar) marks the same rows, and when it is first the row is fired before
+ * this app has looked. So a fired row that is still fresh counts as due too, and what this app
+ * has shown is kept in a record of its own ([AlertRecord]), as Etar keeps one.
+ *
  * There is also an alarm of this app's own for the next due row, which is Etar's belt to the
- * provider's braces. Both paths run the same [check], and the row's state makes the second
- * one a no-op, so neither can double an alert.
+ * provider's braces. Both paths run the same [check], and the record makes the second one a
+ * no-op, so neither can double an alert.
  *
  * An event with no reminders makes no alert at all. Nothing extra fires at the start time.
  */
@@ -77,7 +82,7 @@ object Alerts {
         val now = System.currentTimeMillis()
         val resolver = context.contentResolver
         val due = mutableListOf<Due>()
-        runCatching {
+        val read = runCatching {
             resolver.query(
                 CalendarAlerts.CONTENT_URI,
                 arrayOf(
@@ -89,9 +94,14 @@ object Alerts {
                     CalendarAlerts.EVENT_LOCATION,
                     CalendarAlerts.ALL_DAY,
                     CalendarAlerts.ALARM_TIME,
+                    CalendarAlerts.STATE,
                 ),
-                "${CalendarAlerts.STATE} = ? AND ${CalendarAlerts.ALARM_TIME} <= ?",
-                arrayOf(CalendarAlerts.STATE_SCHEDULED.toString(), now.toString()),
+                "(${CalendarAlerts.STATE} = ? AND ${CalendarAlerts.ALARM_TIME} <= ?) OR ${CalendarAlerts.STATE} = ?",
+                arrayOf(
+                    CalendarAlerts.STATE_SCHEDULED.toString(),
+                    now.toString(),
+                    CalendarAlerts.STATE_FIRED.toString(),
+                ),
                 "${CalendarAlerts.ALARM_TIME} ASC",
             )?.use { c ->
                 while (c.moveToNext()) {
@@ -104,12 +114,32 @@ object Alerts {
                         location = c.getString(5)?.takeIf { it.isNotBlank() },
                         allDay = c.getInt(6) == 1,
                         alarmTime = c.getLong(7),
+                        fired = c.getInt(8) == CalendarAlerts.STATE_FIRED,
                     )
                 }
-            }
-        }.onFailure { Log.w(TAG, "Could not read the alert table", it) }
+                true
+            } ?: false
+        }.onFailure { Log.w(TAG, "Could not read the alert table", it) }.getOrDefault(false)
+
+        val record = AlertRecord(context)
+        // The first look after an install or an update from a version with no record: what has
+        // fired by now has been seen, or is old. It is written down, not shown.
+        if (read && !record.begun) record.save(due.filter { it.fired }.map { it.key }.toSet(), now)
+        // Begun only on a table read whole, or the fired rows it missed would count as new the
+        // next time. Until then only the waiting rows ring, and their state alone marks them.
+        val begun = record.begun
+        if (!begun) due.removeAll { it.fired }
+        val shown = record.shown().toMutableSet()
 
         for (alert in due) {
+            when (AlertRecord.decide(alert.fired, alert.key in shown, alert.alarmTime, now)) {
+                AlertRecord.Act.LEAVE -> continue
+                AlertRecord.Act.MARK -> {
+                    setState(context, alert.id, CalendarAlerts.STATE_FIRED)
+                    continue
+                }
+                AlertRecord.Act.SHOW -> Unit
+            }
             // An occurrence deleted or moved since the alert was made, or one already over,
             // has nothing left to remind anyone of.
             // An all-day event ends at a UTC midnight, which west of Greenwich is the evening
@@ -122,7 +152,15 @@ object Alerts {
                 alert.end
             }
             val stale = cameTooLate(end, alert.alarmTime, now) || !store.occurrenceExists(alert.eventId, alert.begin)
-            setState(context, alert.id, if (stale) CalendarAlerts.STATE_DISMISSED else CalendarAlerts.STATE_FIRED)
+            if (!stale) {
+                // Written down before it is shown: if this dies halfway, a reminder is missed rather than doubled.
+                shown += alert.key
+                if (begun) record.save(shown, now)
+            }
+            // A row another app marked is left as that app has it.
+            if (!alert.fired) {
+                setState(context, alert.id, if (stale) CalendarAlerts.STATE_DISMISSED else CalendarAlerts.STATE_FIRED)
+            }
             if (!stale) notify(context, alert)
         }
         scheduleNext(context, now)
@@ -130,13 +168,14 @@ object Alerts {
         AllDayReminders.check(context)
     }
 
+    /** Marks a row still waiting; one another app has marked since it was read keeps that mark. */
     private fun setState(context: Context, rowId: Long, state: Int) {
         runCatching {
             context.contentResolver.update(
                 CalendarAlerts.CONTENT_URI,
                 ContentValues().apply { put(CalendarAlerts.STATE, state) },
-                "${CalendarAlerts._ID} = ?",
-                arrayOf(rowId.toString()),
+                "${CalendarAlerts._ID} = ? AND ${CalendarAlerts.STATE} = ?",
+                arrayOf(rowId.toString(), CalendarAlerts.STATE_SCHEDULED.toString()),
             )
         }.onFailure { Log.w(TAG, "Could not mark alert $rowId", it) }
     }
@@ -319,7 +358,12 @@ object Alerts {
         val location: String?,
         val allDay: Boolean,
         val alarmTime: Long = 0L,
-    )
+        /** The row was marked fired when it was read, by this app or by another calendar app. */
+        val fired: Boolean = false,
+    ) {
+        /** What [AlertRecord] knows this reminder by. */
+        val key: String get() = AlertRecord.key(eventId, begin, alarmTime)
+    }
 
     /**
      * A reminder that was due while its event was still on, and is only being seen now that the

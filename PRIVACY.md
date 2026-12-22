@@ -96,6 +96,9 @@ small files of its own in `SharedPreferences`, in its private storage:
 - `all_day_state` (`alerts/AllDayReminders.kt`): which all-day reminders have rung and which are
   snoozed, each known by its calendar, a hash of the event's UID or title, its day and its kind,
   and forgotten once its day is over.
+- `alerts_shown` (`alerts/AlertRecord.kt`): which of the phone's own reminders Datebook has shown,
+  each known by its event's number in the phone's calendar store, the event's start and the time
+  the reminder was due, and forgotten after about a week.
 - `subscriptions`: the followed calendar links, described above.
 
 An event being written when the phone stops the app in the background is kept in the app's
