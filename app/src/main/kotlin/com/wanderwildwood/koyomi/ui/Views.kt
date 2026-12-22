@@ -800,7 +800,7 @@ private fun DayColumn(
                         )
                     }
                     if (showTimes && height > 62.dp && o.location != null) {
-                        TextMMD(text = o.location, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                        TextMMD(text = o.location, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     }
                 }
             }
