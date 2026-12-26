@@ -51,6 +51,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -341,8 +342,18 @@ private val WEEK_COLUMN = 28.dp
  * 14sp: at 14 a Kompakt's month cell holds two lines and a busy day was "+6"; at 12, as Etar
  * sets it, it holds four, which is what makes a month readable at a glance. He asked for
  * Etar's density, 2026-09-26.
+ *
+ * Heights here are for the usual text size; [grown] makes them follow the phone's, since a line
+ * fixed in dp cuts the letters when the text size is raised.
  */
 private val LINE = 16.dp
+private val MONTH_TEXT = 14.sp
+
+/**
+ * [height] grown as much as the month's text is. Not simply the height in sp: from Android 14 on
+ * a larger sp grows less than a smaller one, while a line of text grows with its letters.
+ */
+private fun Density.grown(height: Dp): Dp = height * (MONTH_TEXT.toDp().value / MONTH_TEXT.value)
 
 /** How many event lines a cell [height] dp tall holds under its [number] row of [line] dp lines. */
 internal fun monthRoom(height: Float, number: Float, line: Float): Int = ((height - number) / line).toInt().coerceAtLeast(0)
@@ -352,7 +363,7 @@ private val NUMBER_ROW = 19.dp
 private val NUMBER_ROW_SIDEWAYS = 17.dp
 
 @Composable
-private fun monthStyle() = MaterialTheme.typography.labelSmall.copy(fontSize = 14.sp, lineHeight = 16.sp)
+private fun monthStyle() = MaterialTheme.typography.labelSmall.copy(fontSize = MONTH_TEXT, lineHeight = 16.sp)
 
 /** An all-day or multi-day event laid across a week: first and last column, and its lane. */
 internal data class Bar(val occurrence: Occurrence, val from: Int, val to: Int, val lane: Int)
@@ -401,16 +412,17 @@ private fun MonthWeek(
     val bars = remember(touching, weekStart) {
         layBars(touching.filter { it.allDay || it.firstDay != it.lastDay }, weekStart)
     }
+    val density = LocalDensity.current
     // A little shorter on its side, where a whole line more is worth the two dp.
-    val numberRow = if (onItsSide()) NUMBER_ROW_SIDEWAYS else NUMBER_ROW
+    val numberRow = density.grown(if (onItsSide()) NUMBER_ROW_SIDEWAYS else NUMBER_ROW)
+    val line = density.grown(LINE)
     val lineStyle = monthStyle()
     val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
 
     BoxWithConstraints(modifier) {
         val cell = maxWidth / 7
         val textWidthPx = with(density) { (cell - 4.dp).toPx() }
-        val room = monthRoom(maxHeight.value, numberRow.value, LINE.value)
+        val room = monthRoom(maxHeight.value, numberRow.value, line.value)
         val laneCount = (bars.maxOfOrNull { it.lane } ?: -1) + 1
         // Bars keep their lane all the way across. If the week has more lanes than a day has
         // lines, the last line is kept back for "+N".
@@ -463,13 +475,14 @@ private fun MonthWeek(
                                 color = Color.Black,
                             )
                         }
-                        // A cell with no line to spare (the month on its side) still says how
-                        // many events the day holds, beside its number.
-                        if (room == 0 && timed.size + barLanes.size > 0) {
+                        // A cell with no line to spare (the month on its side, or large text under
+                        // a bar) still says how many events it does not show, beside its number.
+                        if (free.isEmpty() && hidden > 0) {
                             TextMMD(
-                                text = "+${timed.size + barLanes.size}",
+                                text = "+$hidden",
                                 style = lineStyle,
-                                modifier = Modifier.padding(start = 4.dp),
+                                maxLines = 1,
+                                softWrap = false,
                             )
                         }
                     }
@@ -492,14 +505,14 @@ private fun MonthWeek(
                             maxLines = lines,
                             softWrap = wraps,
                             overflow = TextOverflow.Clip,
-                            modifier = Modifier.offset(y = numberRow + LINE * slot).height(LINE * lines),
+                            modifier = Modifier.offset(y = numberRow + line * slot).height(line * lines),
                         )
                     }
                     if (hidden > 0 && free.isNotEmpty()) {
                         TextMMD(
                             text = "+$hidden",
                             style = lineStyle,
-                            modifier = Modifier.offset(y = numberRow + LINE * free[minOf(next, free.lastIndex)]).height(LINE),
+                            modifier = Modifier.offset(y = numberRow + line * free[minOf(next, free.lastIndex)]).height(line),
                         )
                     }
                 }
@@ -510,10 +523,10 @@ private fun MonthWeek(
         bars.filter { it.lane < barLimit }.forEach { bar ->
             Box(
                 modifier = Modifier
-                    .offset(x = cell * bar.from + 1.dp, y = numberRow + LINE * bar.lane)
+                    .offset(x = cell * bar.from + 1.dp, y = numberRow + line * bar.lane)
                     .width(cell * (bar.to - bar.from + 1) - 2.dp)
                     // The whole line: any shorter and 12sp loses its descenders.
-                    .height(LINE)
+                    .height(line)
                     .background(Color.Black, RoundedCornerShape(3.dp))
                     .padding(horizontal = 3.dp),
                 contentAlignment = Alignment.CenterStart,
