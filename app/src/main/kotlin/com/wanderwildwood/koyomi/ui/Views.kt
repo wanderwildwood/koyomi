@@ -471,7 +471,6 @@ private fun MonthWeek(
                 // A day's own events take whatever lines its bars leave free, above, between
                 // or below them, as Etar packs them — not only the lines under the lowest bar.
                 val free = (0 until room).filter { slot -> slot !in barLanes || slot >= barLimit }
-                val overflow = timed.size + hiddenBars > free.size
                 val shown = minOf(timed.size, free.size)
                 val hidden = timed.size - shown + hiddenBars
                 Box(
@@ -535,29 +534,16 @@ private fun MonthWeek(
                             Box(Modifier.size(DOT).background(Color.Black, CircleShape))
                         }
                     }
-                    // A title too long for its line may take the free line under it, as Etar
-                    // wraps "Silvermine Trail" — but only on a day with lines to spare, so it
-                    // never costs another event its place.
-                    var spare = if (overflow) 0 else free.size - timed.size
-                    var next = 0
-                    timed.take(shown).forEach { o ->
-                        val title = o.title.ifBlank { stringResource(R.string.untitled) }
-                        val slot = free[next]
-                        // One word is broken only for more than its last letter: "Physi" over "o" says
-                        // less than "Physio" clipped.
-                        val wide = if (title.trim().any { it.isWhitespace() }) 1f else 1.25f
-                        val wraps = spare > 0 && next + 1 < free.size && free[next + 1] == slot + 1 &&
-                            measurer.measure(title, lineStyle, softWrap = false).size.width > textWidthPx * wide
-                        val lines = if (wraps) 2 else 1
-                        if (wraps) spare--
-                        next += lines
+                    // One line an event, however long its title: carried on to a free line under it,
+                    // the rest of a title reads as another event. The free lines stay blank.
+                    timed.take(shown).forEachIndexed { at, o ->
                         TextMMD(
-                            text = title,
+                            text = o.title.ifBlank { stringResource(R.string.untitled) },
                             style = lineStyle,
-                            maxLines = lines,
-                            softWrap = wraps,
+                            maxLines = 1,
+                            softWrap = false,
                             overflow = TextOverflow.Visible,
-                            modifier = Modifier.offset(y = numberRow + line * slot).height(line * lines).cutAtTheSides(),
+                            modifier = Modifier.offset(y = numberRow + line * free[at]).height(line).cutAtTheSides(),
                         )
                     }
                 }
