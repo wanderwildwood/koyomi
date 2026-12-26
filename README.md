@@ -61,7 +61,7 @@ Back returns to the Month view, and from the Month view leaves the app.
 two years ahead.
 
 **Dark mode** is a switch in Settings: the same screens, white on black. It also follows the
-phone's own dark setting.
+phone's own dark setting. On KompaktOS that setting alone decides, and the switch is not shown.
 
 **Repeats of every ordinary shape.** Every so many days, weeks, months or years; chosen days
 of the week; the 25th of the month or the fourth Friday or the last one; forever, until a

@@ -316,7 +316,8 @@ fun SettingsScreen(model: AppModel) {
                     model.settingsChanged()
                 }
             }
-            item {
+            // Not on KompaktOS, where the phone's own dark setting decides.
+            if (DarkMode.ownSwitch(context)) item {
                 SwitchRow(stringResource(R.string.settings_dark), DarkMode.on) {
                     DarkMode.set(context, it)
                 }
