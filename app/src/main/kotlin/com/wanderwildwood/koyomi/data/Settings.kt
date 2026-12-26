@@ -26,6 +26,11 @@ class Settings(private val context: Context) {
         get() = prefs.getBoolean(WEEK_NUMBERS, false)
         set(v) = prefs.edit().putBoolean(WEEK_NUMBERS, v).apply()
 
+    /** What a day of the month view says of its events. */
+    var monthShows: MonthShows
+        get() = runCatching { MonthShows.valueOf(prefs.getString(MONTH_SHOWS, null)!!) }.getOrDefault(MonthShows.FIT)
+        set(v) = prefs.edit().putString(MONTH_SHOWS, v.name).apply()
+
     var defaultCalendar: Long
         get() = prefs.getLong(DEFAULT_CALENDAR, -1)
         set(v) = prefs.edit().putLong(DEFAULT_CALENDAR, v).apply()
@@ -123,6 +128,7 @@ class Settings(private val context: Context) {
         const val OPEN_ON = "open_on"
         const val WEEK_START = "week_start"
         const val WEEK_NUMBERS = "week_numbers"
+        const val MONTH_SHOWS = "month_shows"
         const val DEFAULT_CALENDAR = "default_calendar"
         const val DEFAULT_REMINDER = "default_reminder"
 
@@ -135,6 +141,9 @@ class Settings(private val context: Context) {
         const val TURN_WITH_PHONE = "turn_with_phone"
     }
 }
+
+/** The names of a day's events in the month view, [most] of them at most, or only a [DOT] that there are any. */
+enum class MonthShows(val most: Int) { FIT(Int.MAX_VALUE), TWO(2), ONE(1), DOT(0) }
 
 /** When 0.1.41, the first with lock-screen events off until switched on, was released. */
 internal const val LOCK_SCREEN_OFF_SINCE = 1_793_370_921_000L // 2026-10-30T14:35:21Z

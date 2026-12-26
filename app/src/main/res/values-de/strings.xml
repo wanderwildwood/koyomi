@@ -265,6 +265,11 @@
     <string name="settings_default_all_day_reminder">Neue ganztägige Termine erinnern</string>
     <string name="settings_open_on">Öffnet am</string>
     <string name="settings_week_starts">Woche beginnt am</string>
+    <string name="settings_month_shows">Monatsansicht zeigt</string>
+    <string name="month_shows_fit">Alle Termine, die passen</string>
+    <string name="month_shows_two">Zwei Termine pro Tag</string>
+    <string name="month_shows_one">Einen Termin pro Tag</string>
+    <string name="month_shows_dot">Einen Punkt</string>
     <string name="settings_week_numbers">Kalenderwochen</string>
     <string name="settings_turn">Mit dem Telefon mitdrehen</string>
     <string name="settings_wake">Erinnerungen füllen den Bildschirm</string>

@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -61,6 +62,7 @@ import com.mudita.mmd.components.top_app_bar.TopAppBarMMD
 import com.wanderwildwood.koyomi.AppModel
 import com.wanderwildwood.koyomi.R
 import com.wanderwildwood.koyomi.Screen
+import com.wanderwildwood.koyomi.data.MonthShows
 import com.wanderwildwood.koyomi.data.Occurrence
 import com.wanderwildwood.koyomi.data.View
 import kotlinx.coroutines.delay
@@ -282,6 +284,7 @@ private fun MonthView(model: AppModel, onPull: () -> Unit) {
     val (first, _) = model.range()
     val month = YearMonth.from(model.anchor)
     val showWeeks = model.settings.weekNumbers
+    val shows = model.settings.monthShows
     val today = LocalDate.now()
     // Only the weeks the month needs: most months fit in five, and a sixth row costs every
     // day a line. The days either side that share those weeks are shown with their events,
@@ -326,6 +329,7 @@ private fun MonthView(model: AppModel, onPull: () -> Unit) {
                     month = month,
                     today = today,
                     occurrences = model.occurrences,
+                    shows = shows,
                     onOpen = { model.openDay(it) },
                     onAdd = { model.newEvent(it) },
                     modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -357,6 +361,27 @@ private fun Density.grown(height: Dp): Dp = height * (MONTH_TEXT.toDp().value / 
 
 /** How many event lines a cell [height] dp tall holds under its [number] row of [line] dp lines. */
 internal fun monthRoom(height: Float, number: Float, line: Float): Int = ((height - number) / line).toInt().coerceAtLeast(0)
+
+/** How a cell is shared out: its number row, the height of a line, and how many of those there are. */
+internal data class MonthRows(val number: Float, val line: Float, val room: Int)
+
+/**
+ * The same, but where a cell is only just short of one line more, the number row gives up the air
+ * around its digits and the lines a little of theirs, and the line is there. At a text size of
+ * 1.3 that is the third event of a day on a Kompakt. The letters keep their size. No more than
+ * [most] lines are given out, and nothing is drawn closer for one that is not wanted.
+ */
+internal fun monthRows(height: Float, number: Float, line: Float, most: Int = Int.MAX_VALUE): MonthRows {
+    val room = monthRoom(height, number * NUMBER_LEAST, line * LINE_LEAST)
+    val loose = monthRoom(height, number, line)
+    if (room <= loose || loose >= most) return MonthRows(number, line, minOf(loose, most))
+    val tight = minOf(line, (height - number * NUMBER_LEAST) / room)
+    return MonthRows(minOf(number, height - tight * room), tight, room)
+}
+
+private val DOT = 10.dp
+private const val NUMBER_LEAST = 0.75f
+private const val LINE_LEAST = 0.93f
 
 /** The day's number at the top of its cell. */
 private val NUMBER_ROW = 19.dp
@@ -395,7 +420,8 @@ internal fun layBars(spanning: List<Occurrence>, weekStart: LocalDate): List<Bar
 /**
  * A week of the month: each day's number, the week's all-day and multi-day events as black
  * bars running across the days they cover, and under them each day's own events by name,
- * one clipped line each, with "+N" for whatever does not fit.
+ * one clipped line each. Whatever does not fit is a "+N" beside the number, where it costs no
+ * event its line.
  */
 @Composable
 private fun MonthWeek(
@@ -403,6 +429,7 @@ private fun MonthWeek(
     month: YearMonth,
     today: LocalDate,
     occurrences: List<Occurrence>,
+    shows: MonthShows,
     onOpen: (LocalDate) -> Unit,
     onAdd: (LocalDate) -> Unit,
     modifier: Modifier,
@@ -414,19 +441,23 @@ private fun MonthWeek(
     }
     val density = LocalDensity.current
     // A little shorter on its side, where a whole line more is worth the two dp.
-    val numberRow = density.grown(if (onItsSide()) NUMBER_ROW_SIDEWAYS else NUMBER_ROW)
-    val line = density.grown(LINE)
-    val lineStyle = monthStyle()
+    val numberFull = density.grown(if (onItsSide()) NUMBER_ROW_SIDEWAYS else NUMBER_ROW)
+    val lineFull = density.grown(LINE)
     val measurer = rememberTextMeasurer()
 
     BoxWithConstraints(modifier) {
         val cell = maxWidth / 7
         val textWidthPx = with(density) { (cell - 4.dp).toPx() }
-        val room = monthRoom(maxHeight.value, numberRow.value, line.value)
+        val rows = monthRows(maxHeight.value, numberFull.value, lineFull.value, shows.most)
+        val room = rows.room
+        val numberRow = rows.number.dp
+        val line = rows.line.dp
+        // As a share of the letters, not line.toSp(): from Android 14 on Compose takes a line height
+        // as its proportion to the text size, and the line came out taller than its slot.
+        val lineStyle = monthStyle().copy(lineHeight = MONTH_TEXT * (line.value / with(density) { MONTH_TEXT.toDp().value }))
         val laneCount = (bars.maxOfOrNull { it.lane } ?: -1) + 1
-        // Bars keep their lane all the way across. If the week has more lanes than a day has
-        // lines, the last line is kept back for "+N".
-        val barLimit = if (laneCount > room) (room - 1).coerceAtLeast(0) else laneCount
+        // Bars keep their lane all the way across.
+        val barLimit = minOf(laneCount, room)
 
         Row(Modifier.fillMaxSize()) {
             days.forEachIndexed { col, date ->
@@ -439,7 +470,7 @@ private fun MonthWeek(
                 // or below them, as Etar packs them — not only the lines under the lowest bar.
                 val free = (0 until room).filter { slot -> slot !in barLanes || slot >= barLimit }
                 val overflow = timed.size + hiddenBars > free.size
-                val shown = if (overflow) (free.size - 1).coerceAtLeast(0) else timed.size
+                val shown = minOf(timed.size, free.size)
                 val hidden = timed.size - shown + hiddenBars
                 Box(
                     modifier = Modifier
@@ -463,27 +494,43 @@ private fun MonthWeek(
                         }
                         .padding(horizontal = 2.dp),
                 ) {
-                    Row(Modifier.height(numberRow), verticalAlignment = Alignment.CenterVertically) {
+                    val number = date.dayOfMonth.toString()
+                    // The month's own days in bold; the neighbours' plain, since there is no
+                    // grey to set them back with.
+                    val weight = if (inMonth || date == today) FontWeight.Bold else FontWeight.Normal
+                    Row(Modifier.fillMaxWidth().height(numberRow), verticalAlignment = Alignment.CenterVertically) {
                         // Today's number plain, like every other day's: its heavy frame already marks it.
                         Box(modifier = Modifier.padding(horizontal = 3.dp)) {
                             TextMMD(
-                                text = date.dayOfMonth.toString(),
+                                text = number,
                                 style = lineStyle.copy(fontSize = 14.sp),
-                                // The month's own days in bold; the neighbours' plain, since
-                                // there is no grey to set them back with.
-                                fontWeight = if (inMonth || date == today) FontWeight.Bold else FontWeight.Normal,
+                                fontWeight = weight,
                                 color = Color.Black,
                             )
                         }
-                        // A cell with no line to spare (the month on its side, or large text under
-                        // a bar) still says how many events it does not show, beside its number.
-                        if (free.isEmpty() && hidden > 0) {
+                        if (hidden > 0 && shows != MonthShows.DOT) {
+                            // Beside a two-figure date in the largest text there is not the width
+                            // for it: it is set smaller there, not cut to a "+".
+                            val left = textWidthPx - with(density) { 8.dp.toPx() } -
+                                measurer.measure(number, lineStyle.copy(fontWeight = weight), softWrap = false).size.width
+                            val wide = measurer.measure("+$hidden", lineStyle, softWrap = false).size.width
+                            val part = (left / wide).coerceIn(0.4f, 1f)
+                            Spacer(Modifier.weight(1f))
                             TextMMD(
                                 text = "+$hidden",
-                                style = lineStyle,
+                                style = if (part < 1f) lineStyle.copy(fontSize = MONTH_TEXT * (part * 0.97f)) else lineStyle,
                                 maxLines = 1,
                                 softWrap = false,
+                                modifier = Modifier.padding(end = 2.dp),
                             )
+                        }
+                    }
+                    if (hidden > 0 && shows == MonthShows.DOT) {
+                        Box(
+                            Modifier.padding(top = numberRow).fillMaxSize(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(Modifier.size(DOT).background(Color.Black, CircleShape))
                         }
                     }
                     // A title too long for its line may take the free line under it, as Etar
@@ -494,8 +541,11 @@ private fun MonthWeek(
                     timed.take(shown).forEach { o ->
                         val title = o.title.ifBlank { stringResource(R.string.untitled) }
                         val slot = free[next]
+                        // One word is broken only for more than its last letter: "Physi" over "o" says
+                        // less than "Physio" clipped.
+                        val wide = if (title.trim().any { it.isWhitespace() }) 1f else 1.25f
                         val wraps = spare > 0 && next + 1 < free.size && free[next + 1] == slot + 1 &&
-                            measurer.measure(title, lineStyle, softWrap = false).size.width > textWidthPx
+                            measurer.measure(title, lineStyle, softWrap = false).size.width > textWidthPx * wide
                         val lines = if (wraps) 2 else 1
                         if (wraps) spare--
                         next += lines
@@ -506,13 +556,6 @@ private fun MonthWeek(
                             softWrap = wraps,
                             overflow = TextOverflow.Clip,
                             modifier = Modifier.offset(y = numberRow + line * slot).height(line * lines),
-                        )
-                    }
-                    if (hidden > 0 && free.isNotEmpty()) {
-                        TextMMD(
-                            text = "+$hidden",
-                            style = lineStyle,
-                            modifier = Modifier.offset(y = numberRow + line * free[minOf(next, free.lastIndex)]).height(line),
                         )
                     }
                 }

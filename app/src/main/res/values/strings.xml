@@ -265,6 +265,11 @@
     <string name="settings_default_all_day_reminder">New all-day events remind</string>
     <string name="settings_open_on">Opens on</string>
     <string name="settings_week_starts">Week starts on</string>
+    <string name="settings_month_shows">Month view shows</string>
+    <string name="month_shows_fit">All events that fit</string>
+    <string name="month_shows_two">Two events a day</string>
+    <string name="month_shows_one">One event a day</string>
+    <string name="month_shows_dot">A dot</string>
     <string name="settings_week_numbers">Week numbers</string>
     <string name="settings_turn">Turn sideways with the phone</string>
     <string name="settings_wake">Reminders fill the screen</string>

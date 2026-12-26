@@ -34,6 +34,7 @@ import com.mudita.mmd.components.text.TextMMD
 import com.mudita.mmd.components.text_field.TextFieldMMD
 import com.mudita.mmd.components.buttons.OutlinedButtonMMD
 import com.mudita.mmd.components.top_app_bar.TopAppBarMMD
+import com.wanderwildwood.koyomi.data.MonthShows
 import com.wanderwildwood.koyomi.AppModel
 import com.wanderwildwood.koyomi.R
 import com.wanderwildwood.koyomi.Screen
@@ -120,6 +121,7 @@ fun SettingsScreen(model: AppModel) {
     val openOn = s.openOn
     val weekStart = s.weekStart
     val weekNumbers = s.weekNumbers
+    val monthShows = s.monthShows
     val turnWithPhone = s.turnWithPhone
     val wakeScreen = s.wakeScreen
     val lockScreen = s.lockScreen
@@ -281,6 +283,18 @@ fun SettingsScreen(model: AppModel) {
                         java.time.DayOfWeek.SUNDAY -> java.time.DayOfWeek.SATURDAY
                         else -> java.time.DayOfWeek.MONDAY
                     }
+                    model.settingsChanged()
+                }
+            }
+            item {
+                val names = mapOf(
+                    MonthShows.FIT to R.string.month_shows_fit,
+                    MonthShows.TWO to R.string.month_shows_two,
+                    MonthShows.ONE to R.string.month_shows_one,
+                    MonthShows.DOT to R.string.month_shows_dot,
+                )
+                SettingRow(stringResource(R.string.settings_month_shows), stringResource(names.getValue(monthShows))) {
+                    s.monthShows = MonthShows.entries[(s.monthShows.ordinal + 1) % MonthShows.entries.size]
                     model.settingsChanged()
                 }
             }
