@@ -195,6 +195,11 @@
     <string name="repeat_pick_weekly">Jede Woche</string>
     <string name="repeat_pick_monthly">Jeden Monat</string>
     <string name="repeat_pick_yearly">Jedes Jahr</string>
+    <string name="repeat_tab_never">Nie</string>
+    <string name="repeat_tab_day">Tag</string>
+    <string name="repeat_tab_week">Woche</string>
+    <string name="repeat_tab_month">Monat</string>
+    <string name="repeat_tab_year">Jahr</string>
     <string name="repeat_how_often">Wie oft</string>
     <plurals name="unit_days">
         <item quantity="one">Jeden Tag</item>
@@ -212,7 +217,6 @@
         <item quantity="one">Jedes Jahr</item>
         <item quantity="other">Alle %1$d Jahre</item>
     </plurals>
-    <string name="repeat_on_days">Am</string>
     <string name="repeat_which_day">Welcher Tag</string>
     <!-- %1$d is a day of the month -->
     <string name="repeat_on_day_long">Am Tag %1$d</string>

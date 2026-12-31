@@ -195,6 +195,12 @@
     <string name="repeat_pick_weekly">Every week</string>
     <string name="repeat_pick_monthly">Every month</string>
     <string name="repeat_pick_yearly">Every year</string>
+    <!-- The one-tap row of how often: short, five side by side -->
+    <string name="repeat_tab_never">Never</string>
+    <string name="repeat_tab_day">Day</string>
+    <string name="repeat_tab_week">Week</string>
+    <string name="repeat_tab_month">Month</string>
+    <string name="repeat_tab_year">Year</string>
     <string name="repeat_how_often">How often</string>
     <plurals name="unit_days">
         <item quantity="one">Every day</item>
@@ -212,7 +218,6 @@
         <item quantity="one">Every year</item>
         <item quantity="other">Every %1$d years</item>
     </plurals>
-    <string name="repeat_on_days">On</string>
     <string name="repeat_which_day">Which day</string>
     <!-- %1$d is a day of the month -->
     <string name="repeat_on_day_long">On day %1$d</string>
